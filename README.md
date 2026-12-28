@@ -13,15 +13,15 @@ A ROS 2 project for developing and testing autonomous motion behaviors on the Tu
 ## Architecture
 
 ```mermaid
-flowchart LR
-    FSM[Move Square FSM] --> Undock[Undock Action<br/>/undock]
-    FSM --> Drive[Drive Distance Action<br/>/custom_drive_distance]
-    FSM --> Rotate[Rotate Angle Action<br/>/custom_rotate_angle]
-    Odom[/odom] --> Drive
+flowchart TD
+    FSM["Move Square FSM"] --> Undock["Undock Action"]
+    FSM --> Drive["Drive Distance Action"]
+    FSM --> Rotate["Rotate Angle Action"]
+    Odom["/odom"] --> Drive
     Odom --> Rotate
-    Drive --> Cmd[/cmd_vel_unstamped]
+    Drive --> Cmd["/cmd_vel_unstamped"]
     Rotate --> Cmd
-    Cmd --> Robot[TurtleBot 4]
+    Cmd --> Robot["TurtleBot 4"]
 ```
 
 ## Repository Structure
