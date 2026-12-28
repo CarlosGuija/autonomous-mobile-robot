@@ -16,6 +16,9 @@ from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
 from rclpy.signals import SignalHandlerOptions
 from rclpy.task import Future
+from turtlebot4_controller.controllers.angle_controller import (
+    AngleController,
+)
 from turtlebot4_interfaces.action import RotateAngle
 
 
@@ -41,7 +44,6 @@ class RotateAngleActionServer(Node):
         self.tolerance_degrees = float(
             self.get_parameter('tolerance_degrees').value
         )
-        self.tolerance = math.radians(self.tolerance_degrees)
         self.control_period = float(
             self.get_parameter('control_period').value
         )
@@ -63,10 +65,11 @@ class RotateAngleActionServer(Node):
         self._last_odom_time = None
         self._latest_yaw = 0.0
 
-        self._previous_yaw = None
-        self._accumulated_angle = 0.0
-        self._target_angle = 0.0
-        self._max_angular_speed = 0.0
+        self._controller = AngleController(
+            self.kp,
+            self.min_angular_speed,
+            self.tolerance_degrees,
+        )
 
         # The execute coroutine only awaits a Future. Separate callback groups
         # plus a multithreaded executor keep odometry, control, and cancel
@@ -136,34 +139,19 @@ class RotateAngleActionServer(Node):
     def _odom_callback(self, message):
         """Validate odometry and accumulate normalized yaw increments."""
         orientation = message.pose.pose.orientation
-        values = (
+        now = self.get_clock().now()
+
+        yaw = AngleController.quaternion_to_yaw(
             orientation.x,
             orientation.y,
             orientation.z,
             orientation.w,
         )
-        now = self.get_clock().now()
-
-        if not all(math.isfinite(value) for value in values):
+        if yaw is None:
             with self._lock:
                 self._last_odom_time = now
                 self._odom_valid = False
             return
-
-        norm = math.sqrt(sum(value * value for value in values))
-        if norm <= 1e-12:
-            with self._lock:
-                self._last_odom_time = now
-                self._odom_valid = False
-            return
-
-        x = orientation.x / norm
-        y = orientation.y / norm
-        z = orientation.z / norm
-        w = orientation.w / norm
-        siny_cosp = 2.0 * (w * z + x * y)
-        cosy_cosp = 1.0 - 2.0 * (y * y + z * z)
-        yaw = math.atan2(siny_cosp, cosy_cosp)
 
         with self._lock:
             self._last_odom_time = now
@@ -173,15 +161,8 @@ class RotateAngleActionServer(Node):
             if (
                 self._active_goal_handle is not None
                 and self._terminal_kind is None
-                and self._previous_yaw is not None
             ):
-                yaw_delta = yaw - self._previous_yaw
-                yaw_delta = math.atan2(
-                    math.sin(yaw_delta),
-                    math.cos(yaw_delta),
-                )
-                self._accumulated_angle += yaw_delta
-                self._previous_yaw = yaw
+                self._controller.update_yaw(yaw)
 
     def _odom_is_fresh_locked(self, now):
         """Check odometry age using the node clock for simulated time."""
@@ -261,10 +242,11 @@ class RotateAngleActionServer(Node):
             self._stop_commands_remaining = 0
             self._finalizing = False
 
-            self._previous_yaw = self._latest_yaw
-            self._accumulated_angle = 0.0
-            self._target_angle = math.radians(float(goal.angle_degrees))
-            self._max_angular_speed = float(goal.max_angular_speed)
+            self._controller.reset(
+                self._latest_yaw,
+                goal.angle_degrees,
+                goal.max_angular_speed,
+            )
 
             if goal_handle.is_cancel_requested:
                 result = self._make_result_locked(
@@ -278,7 +260,7 @@ class RotateAngleActionServer(Node):
                     'Rotate aborted: valid odometry is unavailable',
                 )
                 self._begin_terminal_locked('aborted', result)
-            elif self._target_angle == 0.0:
+            elif self._controller.target_angle == 0.0:
                 result = self._make_result_locked(
                     True,
                     'Zero-angle goal completed',
@@ -347,9 +329,9 @@ class RotateAngleActionServer(Node):
 
     def _run_controller_locked(self, goal_handle):
         """Calculate and publish one rotation command with the lock held."""
-        angle_error = self._target_angle - self._accumulated_angle
+        output = self._controller.update()
 
-        if abs(angle_error) <= self.tolerance:
+        if output.complete:
             result = self._make_result_locked(
                 True,
                 'Target angle reached',
@@ -359,22 +341,15 @@ class RotateAngleActionServer(Node):
             self._stop_commands_remaining -= 1
             return None
 
-        speed = self.kp * angle_error
-        speed = max(
-            -self._max_angular_speed,
-            min(speed, self._max_angular_speed),
-        )
-        minimum = min(self.min_angular_speed, self._max_angular_speed)
-        if abs(speed) < minimum:
-            speed = math.copysign(minimum, angle_error)
-
         command = Twist()
-        command.angular.z = speed
+        command.angular.z = output.angular_velocity
         self._velocity_publisher.publish(command)
 
         feedback = RotateAngle.Feedback()
-        feedback.remaining_angle_degrees = math.degrees(angle_error)
-        feedback.current_angular_speed = speed
+        feedback.remaining_angle_degrees = math.degrees(
+            output.remaining_angle
+        )
+        feedback.current_angular_speed = output.angular_velocity
         return goal_handle, feedback
 
     def _make_result_locked(self, success, message):
@@ -383,7 +358,7 @@ class RotateAngleActionServer(Node):
         result.success = success
         result.message = message
         result.angle_rotated_degrees = math.degrees(
-            self._accumulated_angle
+            self._controller.accumulated_angle
         )
         return result
 

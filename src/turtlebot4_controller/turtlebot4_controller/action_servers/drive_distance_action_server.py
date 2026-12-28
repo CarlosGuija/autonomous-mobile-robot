@@ -16,6 +16,9 @@ from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
 from rclpy.signals import SignalHandlerOptions
 from rclpy.task import Future
+from turtlebot4_controller.controllers.distance_controller import (
+    DistanceController,
+)
 from turtlebot4_interfaces.action import DriveDistance
 
 
@@ -59,12 +62,11 @@ class DriveDistanceActionServer(Node):
         self._current_x = 0.0
         self._current_y = 0.0
 
-        self._start_x = 0.0
-        self._start_y = 0.0
-        self._target_distance = 0.0
-        self._direction = 1.0
-        self._max_speed = 0.0
-        self._distance_travelled = 0.0
+        self._controller = DistanceController(
+            self.kp,
+            self.min_speed,
+            self.tolerance,
+        )
 
         # The execute coroutine only awaits a Future. Separate callback groups
         # plus a multithreaded executor keep odometry, control, and cancel
@@ -219,12 +221,12 @@ class DriveDistanceActionServer(Node):
             self._stop_commands_remaining = 0
             self._finalizing = False
 
-            self._start_x = self._current_x
-            self._start_y = self._current_y
-            self._target_distance = abs(float(goal.distance))
-            self._direction = 1.0 if goal.distance >= 0.0 else -1.0
-            self._max_speed = float(goal.max_speed)
-            self._distance_travelled = 0.0
+            self._controller.reset(
+                self._current_x,
+                self._current_y,
+                goal.distance,
+                goal.max_speed,
+            )
 
             if goal_handle.is_cancel_requested:
                 result = self._make_result_locked(
@@ -238,7 +240,7 @@ class DriveDistanceActionServer(Node):
                     'Drive aborted: valid odometry is unavailable',
                 )
                 self._begin_terminal_locked('aborted', result)
-            elif self._target_distance == 0.0:
+            elif self._controller.target_distance == 0.0:
                 result = self._make_result_locked(
                     True,
                     'Zero-distance goal completed',
@@ -307,12 +309,12 @@ class DriveDistanceActionServer(Node):
 
     def _run_controller_locked(self, goal_handle):
         """Calculate and publish one drive command with the lock held."""
-        delta_x = self._current_x - self._start_x
-        delta_y = self._current_y - self._start_y
-        self._distance_travelled = math.hypot(delta_x, delta_y)
-        remaining = self._target_distance - self._distance_travelled
+        output = self._controller.update(
+            self._current_x,
+            self._current_y,
+        )
 
-        if remaining <= self.tolerance:
+        if output.complete:
             result = self._make_result_locked(
                 True,
                 'Target distance reached',
@@ -322,17 +324,13 @@ class DriveDistanceActionServer(Node):
             self._stop_commands_remaining -= 1
             return None
 
-        speed = min(self.kp * remaining, self._max_speed)
-        speed = max(speed, min(self.min_speed, self._max_speed))
-        signed_speed = self._direction * speed
-
         command = Twist()
-        command.linear.x = signed_speed
+        command.linear.x = output.velocity
         self._velocity_publisher.publish(command)
 
         feedback = DriveDistance.Feedback()
-        feedback.remaining_distance = self._direction * remaining
-        feedback.current_speed = signed_speed
+        feedback.remaining_distance = output.remaining_distance
+        feedback.current_speed = output.velocity
         return goal_handle, feedback
 
     def _make_result_locked(self, success, message):
@@ -341,7 +339,8 @@ class DriveDistanceActionServer(Node):
         result.success = success
         result.message = message
         result.distance_travelled = (
-            self._direction * self._distance_travelled
+            self._controller.direction
+            * self._controller.distance_travelled
         )
         return result
 

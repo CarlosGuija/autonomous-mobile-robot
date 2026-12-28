@@ -15,18 +15,22 @@ A ROS 2 project for developing and testing autonomous motion behaviors on the Tu
 ```mermaid
 flowchart TD
     FSM["Move Square FSM"] --> Undock["Undock Action"]
-    FSM --> Drive["Drive Distance Action"]
-    FSM --> Rotate["Rotate Angle Action"]
+    FSM --> Drive["Drive Distance Action Server"]
+    FSM --> Rotate["Rotate Angle Action Server"]
     Odom["/odom"] --> Drive
     Odom --> Rotate
-    Drive --> Cmd["/cmd_vel_unstamped"]
-    Rotate --> Cmd
+    Drive --> Distance["Distance Controller"]
+    Rotate --> Angle["Angle Controller"]
+    Distance --> Cmd["/cmd_vel_unstamped"]
+    Angle --> Cmd
     Cmd --> Robot["TurtleBot 4"]
 ```
 
 ## Repository Structure
 
-- `turtlebot4_controller`: velocity control, odometry-based motion controllers, action servers, the square-motion FSM, and the launch file.
+- `turtlebot4_controller/controllers`: ROS-independent distance and angle controllers.
+- `turtlebot4_controller/action_servers`: ROS 2 action servers that connect odometry, controllers, velocity commands, feedback, and cancellation.
+- `turtlebot4_controller/move_square.py`: square-motion FSM and action clients.
 - `turtlebot4_interfaces`: custom `DriveDistance` and `RotateAngle` ROS 2 action definitions.
 
 ## Requirements

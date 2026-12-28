@@ -16,8 +16,8 @@ setup(
     ],
     install_requires=['setuptools'],
     zip_safe=True,
-    maintainer='Carlos',
-    maintainer_email='carlos@users.noreply.github.com',
+    maintainer='Carlos Guija',
+    maintainer_email='125450417+CarlosGuija@users.noreply.github.com',
     description='Odometry-based motion controllers and behaviors for TurtleBot 4.',
     license='MIT',
     extras_require={
@@ -27,13 +27,12 @@ setup(
     },
     entry_points={
         'console_scripts': [
-            'velocity_publisher = turtlebot4_controller.velocity_publisher:main',
-            'drive_distance = turtlebot4_controller.drive_distance:main',
-            'rotate_angle = turtlebot4_controller.rotate_angle:main',
             'drive_distance_action_server = '
-            'turtlebot4_controller.drive_distance_action_server:main',
+            'turtlebot4_controller.action_servers.'
+            'drive_distance_action_server:main',
             'rotate_angle_action_server = '
-            'turtlebot4_controller.rotate_angle_action_server:main',
+            'turtlebot4_controller.action_servers.'
+            'rotate_angle_action_server:main',
             'move_square = turtlebot4_controller.move_square:main',
         ],
     },
