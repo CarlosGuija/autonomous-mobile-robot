@@ -31,20 +31,46 @@ flowchart TD
 
 ## Requirements
 
-- Ubuntu 24.04
-- ROS 2 Jazzy
-- Gazebo
-- TurtleBot 4 simulator packages
+- Ubuntu 24.04 — follow the [official installation documentation](https://ubuntu.com/desktop/docs/en/24.04/tutorial/install-ubuntu-desktop/).
+- ROS 2 Jazzy — follow the [official installation documentation](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html).
+- Gazebo Harmonic with ROS 2 Jazzy — install the ROS vendor packages; this avoids a separate Gazebo installation:
 
-## Installation
+  ```bash
+  sudo apt install ros-jazzy-ros-gz
+  ```
+
+- TurtleBot 4 simulator packages:
+
+  ```bash
+  sudo apt install ros-jazzy-turtlebot4-simulator ros-jazzy-irobot-create-nodes
+  ```
+
+- `colcon` and `rosdep`:
+
+  ```bash
+  sudo apt install python3-colcon-common-extensions python3-rosdep
+  ```
+
+Initialize `rosdep` once per machine, then update its package index:
+
+```bash
+sudo rosdep init
+rosdep update
+```
+
+The installation commands above are only necessary when the corresponding tools or packages are not already installed.
+
+## Setup and Build
+
+These commands assume the prerequisites above are already installed. They install the project-specific dependencies and build the workspace.
 
 ```bash
 git clone https://github.com/CarlosGuija/autonomous-mobile-robot.git turtlebot4_autonomy_ws
 cd turtlebot4_autonomy_ws
+
 source /opt/ros/jazzy/setup.bash
-sudo apt install ros-jazzy-turtlebot4-simulator
-rosdep update
 rosdep install --from-paths src --ignore-src --rosdistro jazzy -y
+
 colcon build --symlink-install
 source install/setup.bash
 ```
