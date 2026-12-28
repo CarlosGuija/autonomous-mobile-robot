@@ -31,6 +31,8 @@ flowchart TD
 
 ## Requirements
 
+The installation commands are only necessary when the corresponding tools or packages are not already installed.
+
 - Ubuntu 24.04 — follow the [official installation documentation](https://ubuntu.com/desktop/docs/en/24.04/tutorial/install-ubuntu-desktop/).
 - ROS 2 Jazzy — follow the [official installation documentation](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html).
 - Gazebo Harmonic with ROS 2 Jazzy — install the ROS vendor packages; this avoids a separate Gazebo installation:
@@ -57,8 +59,6 @@ Initialize `rosdep` once per machine, then update its package index:
 sudo rosdep init
 rosdep update
 ```
-
-The installation commands above are only necessary when the corresponding tools or packages are not already installed.
 
 ## Setup and Build
 
