@@ -31,34 +31,14 @@ flowchart TD
 
 ## Requirements
 
-The installation commands are only necessary when the corresponding tools or packages are not already installed.
+The following requirements should already be installed by the user before starting work with this repository:
 
-- Ubuntu 24.04 — follow the [official installation documentation](https://ubuntu.com/desktop/docs/en/24.04/tutorial/install-ubuntu-desktop/).
-- ROS 2 Jazzy — follow the [official installation documentation](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html).
-- Gazebo Harmonic with ROS 2 Jazzy — install the ROS vendor packages; this avoids a separate Gazebo installation:
-
-  ```bash
-  sudo apt install ros-jazzy-ros-gz
-  ```
-
-- TurtleBot 4 simulator packages:
-
-  ```bash
-  sudo apt install ros-jazzy-turtlebot4-simulator ros-jazzy-irobot-create-nodes
-  ```
-
-- `colcon` and `rosdep`:
-
-  ```bash
-  sudo apt install python3-colcon-common-extensions python3-rosdep
-  ```
-
-Initialize `rosdep` once per machine, then update its package index:
-
-```bash
-sudo rosdep init
-rosdep update
-```
+- Ubuntu 24.04
+- ROS 2 Jazzy
+- Gazebo Harmonic
+- TurtleBot 4 simulator packages
+- `colcon`
+- `rosdep`
 
 ## Setup and Build
 
