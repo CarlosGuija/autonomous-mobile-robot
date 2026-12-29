@@ -63,9 +63,19 @@ source install/setup.bash
 
 In one terminal, start the TurtleBot 4 Gazebo simulator:
 
+Before validation, restore the temporary system-file change from the experiment:
+
+```bash
+sudo cp /opt/ros/jazzy/share/irobot_create_control/config/control.yaml.bak \
+  /opt/ros/jazzy/share/irobot_create_control/config/control.yaml
+```
+
+The project-owned launch file applies the calibrated differential-drive YAML before the controller initializes:
+
 ```bash
 source /opt/ros/jazzy/setup.bash
-ros2 launch turtlebot4_gz_bringup turtlebot4_gz.launch.py model:=lite
+source install/setup.bash
+ros2 launch turtlebot4_controller turtlebot4_gz_calibrated.launch.py model:=lite
 ```
 
 In another terminal, launch the square-motion behavior:
