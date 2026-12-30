@@ -12,10 +12,13 @@
   <depend>geometry_msgs</depend>
   <depend>irobot_create_msgs</depend>
   <depend>nav_msgs</depend>
+  <depend>sensor_msgs</depend>
+  <depend>sensor_msgs_py</depend>
   <depend>turtlebot4_interfaces</depend>
 
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
+  <exec_depend>rviz2</exec_depend>
   <exec_depend>ament_index_python</exec_depend>
   <exec_depend>controller_manager</exec_depend>
   <exec_depend>irobot_create_common_bringup</exec_depend>
@@ -23,6 +26,7 @@
   <exec_depend>irobot_create_nodes</exec_depend>
   <exec_depend>ros_gz_sim</exec_depend>
   <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>tf2_geometry_msgs</exec_depend>
   <exec_depend>turtlebot4_description</exec_depend>
   <exec_depend>turtlebot4_gz_bringup</exec_depend>
   <exec_depend>turtlebot4_navigation</exec_depend>

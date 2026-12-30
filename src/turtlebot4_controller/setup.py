@@ -14,6 +14,7 @@ setup(
         ('share/' + package_name, ['package.xml']),
         ('share/' + package_name + '/launch', glob('launch/*.launch.py')),
         ('share/' + package_name + '/config', glob('config/*.yaml')),
+        ('share/' + package_name + '/rviz', glob('rviz/*.rviz')),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
@@ -35,6 +36,8 @@ setup(
             'turtlebot4_controller.action_servers.'
             'rotate_angle_action_server:main',
             'move_square = turtlebot4_controller.move_square:main',
+            'lidar_processor = '
+            'turtlebot4_controller.perception.lidar_processor:main',
         ],
     },
 )

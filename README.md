@@ -9,6 +9,8 @@ A ROS 2 project for developing and testing autonomous motion behaviors on the Tu
 - Custom ROS 2 actions with feedback and cancellation
 - Square-motion finite-state machine (FSM)
 - Automatic undocking
+- LiDAR scan filtering, TF2 transformation, and PointCloud2 publication
+- RViz visualization of the transformed LiDAR point cloud
 
 ## Architecture
 
@@ -24,13 +26,20 @@ flowchart TD
     Distance --> Cmd["/cmd_vel_unstamped"]
     Angle --> Cmd
     Cmd --> Robot["TurtleBot 4"]
+    Robot --> Scan["/scan"]
+    Scan --> Lidar["LiDAR Processor"]
+    Lidar --> Points["/lidar/points"]
+    Points --> RViz["RViz2"]
 ```
 
 ## Repository Structure
 
 - `turtlebot4_controller/controllers`: ROS-independent distance and angle controllers.
 - `turtlebot4_controller/action_servers`: ROS 2 action servers that connect odometry, controllers, velocity commands, feedback, and cancellation.
+- `turtlebot4_controller/perception`: LiDAR processing and TF2-based point-cloud generation.
 - `turtlebot4_controller/move_square.py`: square-motion FSM and action clients.
+- `turtlebot4_controller/launch`: simulation, motion behavior, and LiDAR visualization launch files.
+- `turtlebot4_controller/rviz`: RViz configuration for the transformed LiDAR point cloud.
 - `turtlebot4_interfaces`: custom `DriveDistance` and `RotateAngle` ROS 2 action definitions.
 
 ## Requirements
@@ -85,3 +94,13 @@ source /opt/ros/jazzy/setup.bash
 source install/setup.bash
 ros2 launch turtlebot4_controller move_square.launch.py use_sim_time:=true
 ```
+
+To visualize the transformed LiDAR point cloud, keep the calibrated simulator running and start:
+
+```bash
+source /opt/ros/jazzy/setup.bash
+source install/setup.bash
+ros2 launch turtlebot4_controller lidar_visualization.launch.py use_sim_time:=true
+```
+
+The LiDAR processor filters invalid measurements from `/scan`, transforms valid points to `base_link` using TF2, and publishes the complete point cloud on `/lidar/points` for RViz2.
